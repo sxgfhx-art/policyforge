@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolicyForge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f4f8;color:#1a202c;min-height:100vh}
+.nav{background:linear-gradient(135deg,#1a365d 0%,#2d4368 100%);color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.nav-brand{font-size:20px;font-weight:700}.nav-brand span{color:#63b3ed}
+.nav-right{display:flex;align-items:center;gap:12px}
+.lang-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;transition:all .2s}
+.lang-btn:hover{background:rgba(255,255,255,.25)}
+.lang-btn.active{background:#63b3ed;border-color:#63b3ed;color:#fff}
+.container{max-width:1200px;margin:0 auto;padding:16px 24px}
+.tabs{display:flex;gap:3px;margin-bottom:16px;background:#fff;border-radius:10px;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto}
+.tab-btn{flex-shrink:0;padding:10px 16px;border:none;background:transparent;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:#718096;transition:all .2s;white-space:nowrap}
+.tab-btn:hover{color:#2d3748}.tab-btn.active{background:#1a365d;color:#fff;box-shadow:0 2px 6px rgba(26,54,93,.3)}
+.panel{display:none}.panel.active{display:block;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:14px;color:#2d3748}.card h3{font-size:14px;margin-bottom:10px;color:#4a5568}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:#4a5568;margin-bottom:5px}
+.form-group label .required{color:#e53e3e}
+.form-select,.form-textarea{width:100%;padding:9px 12px;border:2px solid #e2e8f0;border-radius:7px;font-size:13px;transition:border-color .2s;background:#fff;font-family:inherit}
+.form-select:focus,.form-textarea:focus{outline:none;border-color:#4299e1;box-shadow:0 0 0 3px rgba(66,153,225,.15)}
+.form-textarea{min-height:150px;resize:vertical;line-height:1.5;font-size:13px}
+.form-hint{font-size:12px;color:#a0aec0;margin-top:3px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#1a365d 0%,#2d4368 100%);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(26,54,93,.3)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-secondary{background:#edf2f7;color:#4a5568}.btn-secondary:hover{background:#e2e8f0}
+.btn-danger{background:#fff5f5;color:#c53030;border:1px solid #fc8181}.btn-danger:hover{background:#fed7d7}
+.btn-success{background:#c6f6d5;color:#22543d}.btn-success:hover{background:#9ae6b4}
+.btn-group{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:768px){.two-col{grid-template-columns:1fr}}
+.result-area{min-height:280px}
+.risk-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.risk-low{background:#c6f6d5;color:#22543d}.risk-medium{background:#fefcbf;color:#744210}.risk-high{background:#fed7d7;color:#742a2a}
+.issue-item{border:1px solid #e2e8f0;border-radius:7px;padding:12px;margin-bottom:10px}
+.issue-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.issue-type{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px}
+.severity-high{background:#fed7d7;color:#742a2a}.severity-medium{background:#fefcbf;color:#744210}.severity-low{background:#e2e8f0;color:#4a5568}
+.issue-content{font-size:13px;line-height:1.5;margin-bottom:6px}
+.issue-suggestion{background:#f7fafc;padding:8px 10px;border-radius:5px;font-size:12px;border-left:3px solid #4299e1;line-height:1.5}
+.issue-legal{font-size:11px;color:#718096;margin-top:3px}
+.risk-words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.risk-word-tag{padding:3px 10px;border-radius:14px;font-size:12px;font-weight:500;background:#fff5f5;color:#c53030;border:1px solid #fc8181}
+.checklist-step{display:flex;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:10px}
+.step-number{width:26px;height:26px;background:#1a365d;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.step-body{flex:1}.step-body h4{font-size:14px;margin-bottom:3px}.step-body p{font-size:12px;color:#4a5568;line-height:1.5}
+.step-meta{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.step-meta span{font-size:11px;background:#edf2f7;padding:2px 7px;border-radius:4px;color:#4a5568}
+.step-required{font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px}
+.required-true{background:#c6f6d5;color:#22543d}.required-false{background:#e2e8f0;color:#718096}
+.action-list{list-style:none;padding:0}
+.action-list li{padding:6px 0 6px 20px;position:relative;font-size:13px;line-height:1.5;border-bottom:1px solid #f7fafc}
+.action-list li::before{content:'\2713';position:absolute;left:0;color:#48bb78;font-weight:700}
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:30px;color:#4a5568}
+.spinner{width:20px;height:20px;border:3px solid #e2e8f0;border-top-color:#1a365d;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:40px 20px;color:#a0aec0}
+.empty-state .icon{font-size:40px;margin-bottom:10px}.empty-state p{font-size:13px}
+.error-banner{background:#fff5f5;border:1px solid #fc8181;border-radius:7px;padding:12px;color:#742a2a;font-size:13px;margin-bottom:12px}
+.score-bar{height:8px;background:#edf2f7;border-radius:4px;overflow:hidden;margin:6px 0 3px}
+.score-fill{height:100%;border-radius:4px;transition:width .8s ease}
+.footer{text-align:center;padding:16px;color:#a0aec0;font-size:12px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.active{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto}
+.modal h3{margin-bottom:12px;font-size:16px}
+.modal .btn-group{margin-top:12px}
+.history-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:8px}
+.history-item-info{flex:1;min-width:0}
+.history-item-info .title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-item-info .meta{font-size:11px;color:#a0aec0;margin-top:2px}
+.history-item-actions{display:flex;gap:4px;flex-shrink:0}
+.calendar-item{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:8px}
+.calendar-check{width:18px;height:18px;border:2px solid #cbd5e0;border-radius:50%;cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center}
+.calendar-check.done{border-color:#48bb78;background:#c6f6d5}
+.calendar-check.done::after{content:'\2713';font-size:11px;color:#22543d;font-weight:700}
+.calendar-body{flex:1}.calendar-body .title{font-size:13px;font-weight:600}
+.calendar-body .desc{font-size:12px;color:#4a5568;margin-top:3px;line-height:1.4}
+.calendar-body .meta{font-size:11px;color:#a0aec0;margin-top:4px}
+.compare-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare-box{border:1px solid #e2e8f0;border-radius:8px;padding:14px;min-height:180px}
+.compare-box h3{font-size:14px;margin-bottom:10px}
+.compare-score{text-align:center;font-size:28px;font-weight:700;margin:10px 0}
+.improvement-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.improve-good{background:#c6f6d5;color:#22543d}.improve-bad{background:#fed7d7;color:#742a2a}.improve-none{background:#e2e8f0;color:#718096}
+.batch-product-card{border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:10px}
+.batch-product-card .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.batch-product-card .title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.mode-toggle{display:flex;gap:3px;background:#edf2f7;border-radius:7px;padding:2px;margin-bottom:12px}
+.mode-btn{padding:6px 14px;border:none;background:transparent;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#718096;transition:all .2s}
+.mode-btn.active{background:#fff;color:#2d3748;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.date-input{width:100%;padding:9px 12px;border:2px solid #e2e8f0;border-radius:7px;font-size:13px;font-family:inherit}
+.quota-info{display:inline-block;padding:4px 10px;background:#f0fff4;color:#22543d;border-radius:12px;font-size:12px;font-weight:600;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="nav">
+  <div>
+    <div class="nav-brand">Policy<span>Forge</span></div>
+  </div>
+  <div class="nav-right">
+    <span id="user-info" style="font-size:13px;opacity:0.9;display:none;margin-right:4px"></span>
+    <a href="/pricing.html" id="upgrade-link" style="color:#fbbf24;font-size:12px;text-decoration:none;font-weight:600;display:none;margin-right:8px">Upgrade</a>
+    <button class="lang-btn active" onclick="setLang('zh')">zh</button>
+    <button class="lang-btn" onclick="setLang('en')">en</button>
+    <button class="lang-btn" id="auth-btn" onclick="handleAuth()" style="background:#63b3ed;border-color:#63b3ed">login</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('scan')">Scan</button>
+    <button class="tab-btn" onclick="switchTab('checklist')">Checklist</button>
+    <button class="tab-btn" onclick="switchTab('history')">History</button>
+    <button class="tab-btn" onclick="switchTab('calendar')">Calendar</button>
+    <button class="tab-btn" onclick="switchTab('about')">About</button>
+  </div>
+  <div id="tab-scan" class="panel active">
+    <div class="two-col">
+      <div><div class="card" id="scan-card"><h2>Compliance Scan</h2><div id="scan-form"></div></div></div>
+      <div><div class="card result-area" id="scan-result"><h2>Report</h2><div class="empty-state"><div class="icon">Search</div><p>Enter product text and click scan</p></div></div></div>
+    </div>
+  </div>
+  <div id="tab-checklist" class="panel">
+    <div class="two-col">
+      <div><div class="card" id="checklist-card"><h2>Generate Checklist</h2><div id="checklist-form"></div></div></div>
+      <div><div class="card result-area" id="checklist-result"><h2>Checklist</h2><div class="empty-state"><div class="icon">Clipboard</div><p>Select category and country</p></div></div></div>
+    </div>
+  </div>
+  <div id="tab-history" class="panel">
+    <div class="card"><h2>Scan History</h2><div id="history-list"><div class="empty-state"><p>No records yet</p></div></div></div>
+  </div>
+  <div id="tab-calendar" class="panel">
+    <div class="card"><h2>Compliance Calendar</h2><div id="calendar-list"><div class="empty-state"><p>No tasks yet</p></div></div></div>
+  </div>
+  <div id="tab-about" class="panel">
+    <div class="card"><h2>About PolicyForge</h2><p>AI compliance audit tool for cross-border e-commerce sellers. Check product listings for compliance risks and generate compliance checklists.</p></div>
+  </div>
+</div>
+<div class="footer">PolicyForge (c) 2026 - AI-Powered Compliance</div>
+<div class="modal-overlay" id="modal-overlay"><div class="modal" id="modal-content"><h3 id="modal-title"></h3><div id="modal-body"></div><div class="btn-group"><button class="btn btn-primary" id="modal-confirm">OK</button><button class="btn btn-secondary" onclick="closeModal()">Cancel</button></div></div></div>
+
+<script>
+var L={zh:{},en:{}};
+var cur='zh';
+
+function T(k){
+  if(L[cur]&&L[cur][k])return L[cur][k];
+  if(L.zh&&L.zh[k])return L.zh[k];
+  return k;
+}
+
+// Load i18n
+fetch('/api/countries').then(r=>r.json()).then(d=>{
+  var cn='中文',en='English';
+  L.zh={tabScan:'Listing 合规扫描',tabChecklist:'合规清单生成',tabHistory:'扫描历史',tabCalendar:'合规日历',tabAbout:'使用说明',
+    scanTitle:'输入产品描述',scanTargetCountry:'目标国家',scanListing:'产品描述文案',scanListingHint:'支持中文或英文，建议不少于 50 字以获得更准确的分析',
+    scanListingPlaceholder:'在此粘贴您的产品描述文案（中文或英文均可）',scanStart:'开始扫描',scanClear:'清空',
+    batchScan:'批量扫描',scanCompare:'对比模式',scanBatchTip:'每行一个产品，用空行分隔不同产品',
+    scanResult:'合规报告',scanResultEmpty:'输入产品描述并选择目标国家，点击开始扫描即可获得 AI 合规分析报告',
+    scanLoading:'AI 正在分析合规风险，请稍候...',scanExport:'导出 PDF',scanSave:'保存到历史',scanCompareBtn:'开始对比',
+    riskLow:'低风险',riskMedium:'中等风险',riskHigh:'高风险',issueFound:'发现的问题',issueNone:'未发现明显合规问题',
+    issueSuggestion:'修改建议',issueLegalBasis:'法规依据',actionItems:'建议行动',positiveFeedback:'做得好的地方',
+    quickRiskWords:'快速检测到的风险词',analysisComplete:'分析完成',networkError:'网络请求失败，请检查服务是否正常运行',
+    checklistTitle:'合规清单',checklistSelectCat:'产品类别',checklistSelectCountry:'目标国家',checklistGenerate:'生成清单',
+    checklistEmpty:'选择产品类别和目标国家，点击生成清单获取详细的合规事项清单',
+    checklistLoading:'AI 正在生成合规清单，请稍候...',checklistItems:'合规事项清单',checklistItemsEmpty:'暂无具体清单数据',
+    checklistWarningTerms:'需避免的用语',checklistTips:'实用建议',checklistCost:'预估费用',checklistTime:'预计办理时间',
+    checklistRequired:'必需',checklistOptional:'可选',hint:'提示',
+    hintText:'不同欧盟国家对同一产品的合规要求不同。使用此工具可快速了解您需要办理哪些注册、获取哪些认证、注意哪些用语禁忌。',
+    historyTitle:'扫描历史',historyEmpty:'暂无扫描记录',historyDelete:'删除',historyDeleteAll:'清空全部',historyRestore:'查看',
+    historyConfirmDelete:'确定删除此记录？',historyConfirmDeleteAll:'确定清空所有历史记录？',
+    calendarTitle:'合规日历 & 法规更新',calendarEmpty:'暂无待办事项',calendarMarkComplete:'标记完成',calendarAdd:'添加待办',
+    calendarNewTitle:'待办标题',calendarNewDate:'截止日期',calendarNewCountry:'相关国家',calendarNewDesc:'详细说明',calendarDelete:'删除',
+    compareTitle:'对比分析',compareScore:'合规评分',compareOriginal:'修改前',compareModified:'修改后',
+    compareImprovement:'改进情况',compareNoData:'请先在扫描页面使用对比模式生成数据',
+    exportLoading:'正在生成 PDF...',saveSuccess:'已保存到历史记录',saveFailed:'保存失败',
+    allCountries:'全部国家',noDeadline:'无截止日期',selectPlaceholder:'请选择...',
+    aboutWhat:'什么是 PolicyForge？',aboutWhatText:'PolicyForge 是一款面向跨境电商卖家的 AI 合规审核工具，帮助您快速检查产品文案是否存在合规风险，并生成目标国家的合规事项清单。',
+    aboutHow:'如何使用',aboutHow1:'① Listing 合规扫描 - 粘贴您的产品描述，选择目标欧洲国家，AI 会自动检查是否存在禁用词汇、标签缺失、声明问题等。',
+    aboutHow2:'② 合规清单生成 - 选择产品类别和目标国家，获取详细的合规注册、认证和标签要求清单。',
+    aboutHow3:'③ 对比分析 - 修改前后文案的合规评分对比，直观看到改进效果。',
+    aboutHow4:'④ 扫描历史 - 所有扫描结果自动保存，随时查阅和导出。',
+    aboutHow5:'⑤ 合规日历 - 管理各国法规更新的待办事项。',aboutDisclaimer:'免责声明',
+    aboutDisclaimerText:'本工具提供的是 AI 辅助参考，不构成法律意见。针对具体产品的合规要求，建议咨询专业合规顾问或当地律师。',
+    footer:'PolicyForge (c) 2026 · AI 赋能跨境电商合规',scanOriginal:'修改前文案',scanModified:'修改后文案',
+    batchResult:'批量扫描结果',batchCount:'个产品',batchProcessing:'正在扫描...',batchComplete:'批量扫描完成！',
+    singleScan:'单个扫描',login:'登录',logout:'退出'
+  };
+  L.en={tabScan:'Listing Scan',tabChecklist:'Checklist',tabHistory:'History',tabCalendar:'Calendar',tabAbout:'Help',
+    scanTitle:'Product Description',scanTargetCountry:'Target Country',scanListing:'Description',
+    scanListingHint:'Chinese or English, 50+ chars recommended',scanListingPlaceholder:'Paste your product description',
+    scanStart:'Start Scan',scanClear:'Clear',batchScan:'Batch Scan',scanCompare:'Compare',
+    scanBatchTip:'One product per line, separate groups with blank lines',
+    scanResult:'Compliance Report',scanResultEmpty:'Enter product text and select target country, then click Start Scan.',
+    scanLoading:'AI is analyzing...',scanExport:'Export PDF',scanSave:'Save to History',scanCompareBtn:'Compare',
+    riskLow:'Low Risk',riskMedium:'Medium Risk',riskHigh:'High Risk',issueFound:'Issues Found',issueNone:'No issues detected',
+    issueSuggestion:'Suggestion',issueLegalBasis:'Legal Basis',actionItems:'Action Items',positiveFeedback:'Positive Feedback',
+    quickRiskWords:'Quick Risk Words',analysisComplete:'Complete',networkError:'Network error',
+    checklistTitle:'Compliance Checklist',checklistSelectCat:'Category',checklistSelectCountry:'Country',
+    checklistGenerate:'Generate',checklistEmpty:'Select category and country, then click Generate.',
+    checklistLoading:'AI is generating checklist...',checklistItems:'Checklist Items',checklistItemsEmpty:'No data',
+    checklistWarningTerms:'Terms to Avoid',checklistTips:'Tips',checklistCost:'Cost',checklistTime:'Time',
+    checklistRequired:'Required',checklistOptional:'Optional',hint:'Tip',
+    hintText:'Different EU countries have different compliance requirements.',
+    historyTitle:'Scan History',historyEmpty:'No scan history yet',historyDelete:'Delete',historyDeleteAll:'Clear All',
+    historyRestore:'View',historyConfirmDelete:'Delete this record?',historyConfirmDeleteAll:'Clear all records?',
+    calendarTitle:'Compliance Calendar',calendarEmpty:'No pending tasks',calendarMarkComplete:'Complete',
+    calendarAdd:'Add Task',calendarNewTitle:'Task Title',calendarNewDate:'Due Date',calendarNewCountry:'Country',
+    calendarNewDesc:'Description',calendarDelete:'Delete',
+    compareTitle:'Comparison',compareScore:'Score',compareOriginal:'Original',compareModified:'Modified',
+    compareImprovement:'Improvement',compareNoData:'Use Compare Mode on Scan page.',
+    exportLoading:'Generating PDF...',saveSuccess:'Saved to history',saveFailed:'Failed to save',
+    allCountries:'All Countries',noDeadline:'No deadline',selectPlaceholder:'Please select...',
+    aboutWhat:'What is PolicyForge?',aboutWhatText:'AI compliance audit tool for cross-border e-commerce sellers.',
+    aboutHow:'How to Use',aboutHow1:'1. Listing Scan - Check for prohibited terms and missing labels.',
+    aboutHow2:'2. Checklist - Get detailed compliance requirements.',
+    aboutHow3:'3. Comparison - Compare scores before and after changes.',
+    aboutHow4:'4. History - Auto-save all results.',
+    aboutHow5:'5. Calendar - Manage compliance to-dos.',aboutDisclaimer:'Disclaimer',
+    aboutDisclaimerText:'AI-assisted reference only, not legal advice.',
+    footer:'PolicyForge (c) 2026 · AI-Powered Compliance',scanOriginal:'Original Text',scanModified:'Modified Text',
+    batchResult:'Batch Results',batchCount:'products',batchProcessing:'Scanning...',batchComplete:'Batch complete!',
+    singleScan:'Single Scan',login:'Login',logout:'Logout'
+  };
+  langReady=true;
+  applyI18n();
+  reloadCountryCategoryOptions();
+  renderUI();
+  initAuthUI();
+});
+
+var langReady=false;
+function applyI18n(){
+  if(!langReady)return;
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=T(el.dataset.i18n);});
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){el.placeholder=T(el.dataset.i18nPlaceholder);});
+  var mb=document.querySelectorAll('.mode-btn');
+  var mk=['singleScan','batchScan','scanCompare'];
+  for(var i=0;i<Math.min(mb.length,mk.length);i++)mb[i].textContent=T(mk[i]);
+}
+
+function setLang(l){
+  cur=l;
+  document.querySelectorAll('.lang-btn').forEach(function(b,i){
+    b.classList.toggle('active',(l==='zh'&&i===0)||(l==='en'&&i===1));
+  });
+  applyI18n();
+  reloadCountryCategoryOptions();
+  renderUI();
+}
+
+function renderUI(){renderHistory();renderCalendar();}
+
+function reloadCountryCategoryOptions(){
+  var cn={DE:'Germany',FR:'France',IT:'Italy',ES:'Spain',GB:'United Kingdom',NL:'Netherlands'};
+  var cz={DE:'Germany',FR:'France',IT:'Italy',ES:'Spain',GB:'United Kingdom',NL:'Netherlands'};
+  var cc={electronics:'Electronics',toys:'Toys',cosmetics:'Cosmetics',textiles:'Textiles',food:'Food',home:'Home Goods',pet:'Pet Supplies',sports:'Sports'};
+  var ce={electronics:'Electronics',toys:'Toys',cosmetics:'Cosmetics',textiles:'Textiles',food:'Food',home:'Home Goods',pet:'Pet Supplies',sports:'Sports'};
+  ['scan-country','checklist-country'].forEach(function(id){
+    var s=document.getElementById(id);if(!s)return;
+    Array.from(s.options).forEach(function(o){if(o.value&&cn[o.value])o.text=cn[o.value];});
+    if(s.options.length>0&&!s.options[0].value)s.options[0].text=T('selectPlaceholder');
+  });
+  var cs=document.getElementById('checklist-category');
+  if(cs){
+    Array.from(cs.options).forEach(function(o){if(o.value&&cc[o.value])o.text=cc[o.value];});
+    if(cs.options.length>0&&!cs.options[0].value)cs.options[0].text=T('selectPlaceholder');
+  }
+}
+
+// Auth
+function getToken(){return localStorage.getItem('pf_token');}
+function getUser(){try{return JSON.parse(localStorage.getItem('pf_user'));}catch(e){return null;}}
+function handleAuth(){
+  if(getToken()){localStorage.removeItem('pf_token');localStorage.removeItem('pf_user');window.location.reload();}
+  else{window.location.href='/login.html';}
+}
+function initAuthUI(){
+  var u=getUser(),t=getToken(),i=document.getElementById('user-info'),b=document.getElementById('auth-btn'),ul=document.getElementById('upgrade-link');
+  if(u&&t){
+    i.style.display='inline';i.textContent=u.name||u.email;b.textContent=T('logout');b.style.background='rgba(255,255,255,.15)';b.style.borderColor='rgba(255,255,255,.25)';
+    if(u.plan==='free'||!u.plan){ul.style.display='inline';ul.textContent='Upgrade';}else{ul.style.display='none';}
+  }else{i.style.display='none';ul.style.display='none';b.textContent=T('login');b.style.background='#63b3ed';b.style.borderColor='#63b3ed';}
+}
+function apiFetch(url,opt){
+  opt=opt||{};
+  var t=getToken();
+  var h={'Content-Type':'application/json'};
+  if(opt.headers)Object.assign(h,opt.headers);
+  if(t)h['Authorization']='Bearer '+t;
+  return fetch(url,Object.assign({},opt,{headers:h})).then(function(r){
+    return r.json().then(function(d){
+      if(r.status===401){localStorage.removeItem('pf_token');localStorage.removeItem('pf_user');window.location.href='/login.html';}
+      if(r.status===403&&d.error)alert(d.error);
+      return{ok:r.ok,status:r.status,data:d};
+    });
+  });
+}
+
+// Tab
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  event.target.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// Scan Mode
+function setScanMode(m){
+  document.querySelectorAll('.mode-btn').forEach(function(b){b.classList.remove('active');});
+  event.target.classList.add('active');
+  document.getElementById('scan-mode-single').style.display=m==='single'?'block':'none';
+  document.getElementById('scan-mode-batch').style.display=m==='batch'?'block':'none';
+  document.getElementById('scan-mode-compare').style.display=m==='compare'?'block':'none';
+}
+
+function showScanForm(){
+  var s='<div class="form-group"><label>'+T('scanTargetCountry')+' <span class="required">*</span></label><select id="scan-country" class="form-select"></select></div>';
+  s+='<div class="mode-toggle"><button class="mode-btn active" onclick="setScanMode(\'single\')">'+T('singleScan')+'</button><button class="mode-btn" onclick="setScanMode(\'batch\')">'+T('batchScan')+'</button><button class="mode-btn" onclick="setScanMode(\'compare\')">'+T('scanCompare')+'</button></div>';
+  s+='<div id="scan-mode-single"><div class="form-group"><label>'+T('scanListing')+' <span class="required">*</span></label><textarea id="scan-listing" class="form-textarea" data-i18n-placeholder="scanListingPlaceholder" placeholder="'+T('scanListingPlaceholder')+'"></textarea><div class="form-hint">'+T('scanListingHint')+'</div></div><div class="btn-group"><button class="btn btn-primary" onclick="scanListing()">'+T('scanStart')+'</button><button class="btn btn-secondary" onclick="clearResult(\'scan\')">'+T('scanClear')+'</button></div></div>';
+  s+='<div id="scan-mode-batch" style="display:none"><div class="form-group"><label>'+T('batchScan')+'</label><textarea id="scan-batch-list" class="form-textarea" style="min-height:200px" data-i18n-placeholder="batchScanTip" placeholder="'+T('batchScanTip')+'"></textarea><div class="form-hint">'+T('scanBatchTip')+'</div></div><div class="btn-group"><button class="btn btn-primary" onclick="batchScan()">'+T('batchScan')+'</button><button class="btn btn-secondary" onclick="document.getElementById(\'scan-batch-list\').value=\'\'">'+T('scanClear')+'</button></div></div>';
+  s+='<div id="scan-mode-compare" style="display:none"><div class="form-group"><label>'+T('scanOriginal')+'</label><textarea id="scan-compare-original" class="form-textarea" style="min-height:120px"></textarea></div><div class="form-group"><label>'+T('scanModified')+'</label><textarea id="scan-compare-modified" class="form-textarea" style="min-height:120px"></textarea></div><div class="btn-group"><button class="btn btn-primary" onclick="compareScan()">'+T('scanCompareBtn')+'</button><button class="btn btn-secondary" onclick="clearCompare()">'+T('scanClear')+'</button></div></div>';
+  document.getElementById('scan-form').innerHTML=s;
+}
+
+function showChecklistForm(){
+  var s='<div class="form-group"><label>'+T('checklistSelectCat')+' <span class="required">*</span></label><select id="checklist-category" class="form-select"></select></div>';
+  s+='<div class="form-group"><label>'+T('checklistSelectCountry')+' <span class="required">*</span></label><select id="checklist-country" class="form-select"></select></div>';
+  s+='<div class="btn-group"><button class="btn btn-primary" onclick="generateChecklist()">'+T('checklistGenerate')+'</button><button class="btn btn-secondary" onclick="clearResult(\'checklist\')">'+T('scanClear')+'</button></div>';
+  document.getElementById('checklist-form').innerHTML=s;
+}
+
+// Init forms
+showScanForm();
+showChecklistForm();
+loadOptions();
+
+// Single Scan
+async function scanListing(){
+  var c=document.getElementById('scan-country').value;
+  var l=document.getElementById('scan-listing').value.trim();
+  if(!l||!c){alert(T('scanStart'));return;}
+  var rd=document.getElementById('scan-result');
+  rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="loading"><div class="spinner"></div><span>'+T('scanLoading')+'</span></div>';
+  try{
+    var r=await apiFetch('/api/scan',{method:'POST',body:JSON.stringify({listing:l,country:c})});
+    if(!r.data||r.data.error){rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="error-banner">'+(r.data?r.data.error:T('networkError'))+'</div>';return;}
+    renderScanResult(rd,r.data.report,r.data.quick_risk_words,l,c,r.data.quota);
+  }catch(e){rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="error-banner">'+T('networkError')+'</div>';}
+}
+
+// Batch Scan
+async function batchScan(){
+  var c=document.getElementById('scan-country').value;
+  var raw=document.getElementById('scan-batch-list').value.trim();
+  if(!raw||!c){alert(T('batchScan'));return;}
+  var ls=raw.split(/\n\s*\n/).map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
+  if(ls.length===0){alert(T('batchScan'));return;}
+  var rd=document.getElementById('scan-result');
+  rd.innerHTML='<h2>'+T('batchResult')+'</h2><div class="loading"><div class="spinner"></div><span>'+T('batchProcessing')+'</span></div>';
+  try{
+    var r=await apiFetch('/api/batch-scan',{method:'POST',body:JSON.stringify({listings:ls,country:c})});
+    if(!r.data||r.data.error){rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="error-banner">'+(r.data?r.data.error:T('networkError'))+'</div>';return;}
+    var h='<h2>'+T('batchResult')+' ('+r.data.total+' '+T('batchCount')+')</h2>';
+    h+='<div style="font-size:13px;color:#48bb78;font-weight:600;margin-bottom:12px">'+T('batchComplete').replace('{total}',r.data.total)+'</div>';
+    r.data.results.forEach(function(rr){
+      var rc=rr.report.overall_risk==='low'?'risk-low':rr.report.overall_risk==='medium'?'risk-medium':'risk-high';
+      h+='<div class="batch-product-card"><div class="header"><span class="title">#'+rr.index+' '+(rr.listing||'')+'</span><span class="risk-badge '+rc+'">'+T(rr.report.overall_risk==='low'?'riskLow':rr.report.overall_risk==='medium'?'riskMedium':'riskHigh')+' ('+(rr.report.risk_score||0)+'/100)</span></div></div>';
+    });
+    rd.innerHTML=h;
+  }catch(e){rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="error-banner">'+T('networkError')+'</div>';}
+}
+
+// Compare
+async function compareScan(){
+  var c=document.getElementById('scan-country').value;
+  var o=document.getElementById('scan-compare-original').value.trim();
+  var m=document.getElementById('scan-compare-modified').value.trim();
+  if(!o||!m||!c){alert(T('scanCompare'));return;}
+  var rd=document.getElementById('scan-result');
+  rd.innerHTML='<h2>'+T('compareTitle')+'</h2><div class="loading"><div class="spinner"></div><span>'+T('scanLoading')+'</span></div>';
+  try{
+    var r=await apiFetch('/api/compare',{method:'POST',body:JSON.stringify({original:o,modified:m,country:c})});
+    if(!r.data||r.data.error){rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="error-banner">'+(r.data?r.data.error:T('networkError'))+'</div>';return;}
+    var oS=r.data.original.report.risk_score||0,mS=r.data.modified.report.risk_score||0,imp=r.data.improvement||0;
+    var ic=imp>0?'improve-good':imp<0?'improve-bad':'improve-none';
+    rd.innerHTML='<h2>'+T('compareTitle')+'</h2><div class="compare-cols"><div class="compare-box"><h3>'+T('compareOriginal')+'</h3><div class="compare-score">'+oS+'</div></div><div class="compare-box"><h3>'+T('compareModified')+'</h3><div class="compare-score">'+mS+'</div></div></div><div style="text-align:center;margin-top:14px"><span class="improvement-badge '+ic+'">'+(imp>0?'Improvement: +'+imp:imp<0?'Regression: '+imp:'No change')+'</span></div>';
+    window._lastCompareData=r.data;
+  }catch(e){rd.innerHTML='<h2>'+T('scanResult')+'</h2><div class="error-banner">'+T('networkError')+'</div>';}
+}
+function clearCompare(){
+  document.getElementById('scan-compare-original').value='';
+  document.getElementById('scan-compare-modified').value='';
+}
+
+// Render scan result
+function renderScanResult(rd,report,qw,listing,country,quota){
+  var rc=report.overall_risk==='low'?'risk-low':report.overall_risk==='medium'?'risk-medium':'risk-high';
+  var rl=T(report.overall_risk==='low'?'riskLow':report.overall_risk==='medium'?'riskMedium':'riskHigh');
+  var ih='';
+  if(report.issues&&report.issues.length>0){
+    report.issues.forEach(function(i){
+      ih+='<div class="issue-item"><div class="issue-header"><span class="issue-type severity-'+i.severity+'">'+i.type+'</span><span class="risk-badge '+(i.severity==='high'?'risk-high':i.severity==='medium'?'risk-medium':'risk-low')+'">'+(i.severity==='high'?T('riskHigh'):i.severity==='medium'?T('riskMedium'):T('riskLow'))+'</span></div><div class="issue-content">'+i.content+'</div>'+(i.suggestion?'<div class="issue-suggestion">'+i.suggestion+'</div>':'')+(i.legal_basis?'<div class="issue-legal">'+T('issueLegalBasis')+'：'+i.legal_basis+'</div>':'')+'</div>';
+    });
+  }else{ih='<p style="color:#48bb78;font-weight:600">'+T('issueNone')+'</p>';}
+  var qh='';
+  if(qw&&qw.length>0){qh='<div style="margin-bottom:10px"><div style="font-size:13px;font-weight:600;margin-bottom:6px">'+T('quickRiskWords')+'</div><div class="risk-words">'+qw.map(function(w){return'<span class="risk-word-tag">'+w.term+'</span>';}).join('')+'</div></div>';}
+  var quotaH='';
+  if(quota&&quota.scan_left!==undefined){quotaH='<div class="quota-info">Scans left: '+quota.scan_left+' | Plan: '+quota.plan+'</div>';}
+  rd.innerHTML='<h2>'+T('scanResult')+'</h2><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div class="risk-badge '+rc+'">'+rl+' ('+(report.risk_score||0)+'/100)</div><div style="flex:1"><div class="score-bar"><div class="score-fill '+rc+'" style="width:'+(report.risk_score||0)+'%"></div></div></div></div>'+qh+'<div style="font-size:13px;line-height:1.6;margin-bottom:12px;color:#4a5568">'+(report.summary||'')+'</div>'+quotaH+'<h3 style="font-size:14px;margin-bottom:10px">'+T('issueFound')+' ('+((report.issues||[]).length)+')</h3>'+ih+(report.action_items?'<h3 style="font-size:14px;margin:12px 0 8px">'+T('actionItems')+'</h3><ul class="action-list">'+report.action_items.map(function(a){return'<li>'+a+'</li>';}).join('')+'</ul>':'')+(report.positive_feedback?'<div style="margin-top:12px;padding:10px;background:#f0fff4;border-radius:7px;border-left:3px solid #48bb78;font-size:13px">'+report.positive_feedback+'</div>':'')+'<div class="btn-group"><button class="btn btn-secondary" onclick="exportPDF()">'+T('scanExport')+'</button><button class="btn btn-success" onclick="saveToHistory()">'+T('scanSave')+'</button></div>';
+  window._lastScanData={report:report,quick_risk_words:qw,listing:listing,country:country};
+}
+
+// History
+function getHistory(){try{return JSON.parse(localStorage.getItem('pf_history')||'[]');}catch(e){return[];}}
+function saveHistoryItem(item){var h=getHistory();h.unshift(Object.assign({},item,{id:Date.now(),ts:new Date().toISOString()}));localStorage.setItem('pf_history',JSON.stringify(h.slice(0,50)));renderHistory();}
+function clearAllHistory(){if(!confirm(T('historyConfirmDeleteAll')))return;localStorage.removeItem('pf_history');renderHistory();}
+function deleteHistoryItem(id){if(!confirm(T('historyConfirmDelete')))return;localStorage.setItem('pf_history',JSON.stringify(getHistory().filter(function(h){return h.id!==id;})));renderHistory();}
+function renderHistory(){
+  var list=document.getElementById('history-list'),h=getHistory();
+  if(h.length===0){list.innerHTML='<div class="empty-state"><div class="icon">History</div><p>'+T('historyEmpty')+'</p></div>';return;}
+  list.innerHTML=h.map(function(item){
+    var rc=item.report&&item.report.overall_risk==='low'?'risk-low':(item.report&&item.report.overall_risk==='medium'?'risk-medium':'risk-high');
+    var rl=item.report?T(item.report.overall_risk==='low'?'riskLow':item.report.overall_risk==='medium'?'riskMedium':'riskHigh'):'';
+    return'<div class="history-item"><div class="history-item-info"><div class="title">'+(item.listing||'').substring(0,50)+'</div><div class="meta">'+new Date(item.ts).toLocaleString()+' · <span class="risk-badge '+rc+'" style="font-size:10px">'+rl+'</span></div></div><div class="history-item-actions"><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px" onclick="restoreHistory('+item.id+')">'+T('historyRestore')+'</button><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="deleteHistoryItem('+item.id+')">'+T('historyDelete')+'</button></div></div>';
+  }).join('');
+}
+function saveToHistory(){if(window._lastScanData){saveHistoryItem(window._lastScanData);alert(T('saveSuccess'));}}
+function saveCompareToHistory(){if(window._lastCompareData){saveHistoryItem({listing:'Compare',report:window._lastCompareData.modified.report,compareData:window._lastCompareData});alert(T('saveSuccess'));}}
+function restoreHistory(id){
+  var item=getHistory().find(function(h){return h.id===id;});
+  if(!item)return;switchTab('scan');
+  if(item.compareData){setScanMode('compare');var d=item.compareData;document.getElementById('scan-result').innerHTML='<h2>'+T('compareTitle')+'</h2><div class="compare-cols"><div class="compare-box"><h3>'+T('compareOriginal')+'</h3><div class="compare-score">'+(d.original.report.risk_score||0)+'</div></div><div class="compare-box"><h3>'+T('compareModified')+'</h3><div class="compare-score">'+(d.modified.report.risk_score||0)+'</div></div></div>';}
+  else{setScanMode('single');document.getElementById('scan-listing').value=item.listing||'';renderScanResult(document.getElementById('scan-result'),item.report,item.quick_risk_words,item.listing,item.country);}
+}
+
+// Calendar
+function getCalendarItems(){try{return JSON.parse(localStorage.getItem('pf_calendar')||'[]');}catch(e){return[];}}
+function saveCalendarItems(items){localStorage.setItem('pf_calendar',JSON.stringify(items));renderCalendar();}
+function renderCalendar(){
+  var list=document.getElementById('calendar-list'),items=getCalendarItems();
+  if(items.length===0){list.innerHTML='<div class="empty-state"><div class="icon">Calendar</div><p>'+T('calendarEmpty')+'</p></div>';return;}
+  list.innerHTML=items.map(function(item,i){
+    return'<div class="calendar-item"><div class="calendar-check '+(item.done?'done':'')+'" onclick="toggleCalendarItem('+i+')"></div><div class="calendar-body"><div class="title" style="'+(item.done?'text-decoration:line-through;color:#a0aec0':'')+'">'+item.title+'</div>'+(item.desc?'<div class="desc">'+item.desc+'</div>':'')+'<div class="meta">'+(item.country||'')+(item.country&&item.deadline?' · ':'')+(item.deadline||T('noDeadline'))+'</div></div><button class="btn btn-danger" style="padding:3px 8px;font-size:11px;flex-shrink:0" onclick="deleteCalendarItem('+i+')">'+T('calendarDelete')+'</button></div>';
+  }).join('');
+}
+function toggleCalendarItem(i){var items=getCalendarItems();items[i].done=!items[i].done;saveCalendarItems(items);}
+function deleteCalendarItem(i){var items=getCalendarItems();items.splice(i,1);saveCalendarItems(items);}
+function showAddCalendarModal(){
+  document.getElementById('modal-title').textContent=T('calendarAdd');
+  document.getElementById('modal-body').innerHTML='<div class="form-group"><label>'+T('calendarNewTitle')+' <span class="required">*</span></label><input id="cal-title" class="form-select"></div><div class="form-group" style="display:flex;gap:10px"><div style="flex:1"><label>'+T('calendarNewDate')+'</label><input id="cal-date" class="date-input" type="date"></div><div style="flex:1"><label>'+T('calendarNewCountry')+'</label><select id="cal-country" class="form-select"><option value="">'+T('allCountries')+'</option></select></div></div><div class="form-group"><label>'+T('calendarNewDesc')+'</label><textarea id="cal-desc" class="form-textarea" style="min-height:60px"></textarea></div>';
+  document.getElementById('modal-overlay').classList.add('active');
+  document.getElementById('modal-confirm').onclick=function(){
+    var title=document.getElementById('cal-title').value.trim();if(!title)return;
+    var items=getCalendarItems();
+    items.push({title:title,deadline:document.getElementById('cal-date').value,country:document.getElementById('cal-country').value,desc:document.getElementById('cal-desc').value.trim(),done:false,createdAt:new Date().toISOString()});
+    saveCalendarItems(items);closeModal();
+  };
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('active');}
+
+// PDF
+function exportPDF(){
+  var d=window._lastScanData;if(!d)return;
+  var w=window.open('','_blank'),r=d.report;
+  w.document.write('<html><head><title>PolicyForge Report</title><style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%}td{padding:4px}</style></head><body><h1>PolicyForge Compliance Report</h1><p>Date: '+new Date().toLocaleDateString()+' | Score: '+(r.risk_score||0)+'/100</p><p>'+(r.summary||'')+'</p>'+(r.action_items?'<h2>Action Items</h2><ul>'+r.action_items.map(function(a){return'<li>'+a+'</li>';}).join('')+'</ul>':'')+'<p style="color:#999;font-size:11px">PolicyForge - AI-assisted reference only</p></body></html>');
+  w.document.close();w.print();
+}
+
+// Load options
+async function loadOptions(){
+  try{
+    var cr=await fetch('/api/countries'),catr=await fetch('/api/categories');
+    var cdata=await cr.json(),catData=await catr.json();
+    var countries=cdata.countries,categories=catData.categories;
+    ['scan-country','checklist-country'].forEach(function(id){
+      var s=document.getElementById(id);if(!s)return;
+      s.innerHTML='<option value="">'+T('selectPlaceholder')+'</option>';
+      countries.forEach(function(c){s.appendChild(new Option(c.name,c.code));});
+    });
+    var cs=document.getElementById('checklist-category');
+    if(cs){cs.innerHTML='<option value="">'+T('selectPlaceholder')+'</option>';categories.forEach(function(c){cs.appendChild(new Option(c.name,c.key));});}
+    reloadCountryCategoryOptions();
+  }catch(e){console.error(e);}
+}
+
+// Checklist
+async function generateChecklist(){
+  var cat=document.getElementById('checklist-category').value;
+  var c=document.getElementById('checklist-country').value;
+  if(!cat||!c){alert(T('checklistGenerate'));return;}
+  var rd=document.getElementById('checklist-result');
+  rd.innerHTML='<h2>'+T('checklistTitle')+'</h2><div class="loading"><div class="spinner"></div><span>'+T('checklistLoading')+'</span></div>';
+  try{
+    var r=await apiFetch('/api/checklist',{method:'POST',body:JSON.stringify({category:cat,country:c})});
+    if(!r.data||r.data.error){rd.innerHTML='<h2>'+T('checklistTitle')+'</h2><div class="error-banner">'+(r.data?r.data.error:T('networkError'))+'</div>';return;}
+    var d=r.data,sh='';
+    if(d.checklist&&d.checklist.length>0){
+      d.checklist.forEach(function(s,i){
+        sh+='<div class="checklist-step"><div class="step-number">'+(i+1)+'</div><div class="step-body"><h4>'+s.title+'</h4><p>'+s.description+'</p><div class="step-meta"><span>'+s.category+'</span>'+(s.estimated_cost?'<span>'+s.estimated_cost+'</span>':'')+(s.estimated_time?'<span>'+s.estimated_time+'</span>':'')+'<span class="step-required '+(s.required?'required-true':'required-false')+'">'+(s.required?T('checklistRequired'):T('checklistOptional'))+'</span></div></div></div>';
+      });
+    }
+    rd.innerHTML='<h2>'+T('checklistTitle')+' - '+d.country+' / '+d.product_category+'</h2>'+(d.overview?'<div style="font-size:13px;line-height:1.6;margin-bottom:12px;padding:10px;background:#f7fafc;border-radius:7px">'+d.overview+'</div>':'')+'<h3>'+T('checklistItems')+' ('+((d.checklist||[]).length)+')</h3>'+(sh||'<p>'+T('checklistItemsEmpty')+'</p>')+(d.warning_terms&&d.warning_terms.length>0?'<h3>'+T('checklistWarningTerms')+'</h3><div class="risk-words">'+d.warning_terms.map(function(t){return'<span class="risk-word-tag">'+t+'</span>';}).join('')+'</div>':'')+(d.tips&&d.tips.length>0?'<h3>'+T('checklistTips')+'</h3><ul class="action-list">'+d.tips.map(function(t){return'<li>'+t+'</li>';}).join('')+'</ul>':'');
+  }catch(e){rd.innerHTML='<h2>'+T('checklistTitle')+'</h2><div class="error-banner">'+T('networkError')+'</div>';}
+}
+
+function clearResult(type){
+  if(type==='scan'){
+    document.getElementById('scan-listing').value='';
+    document.getElementById('scan-result').innerHTML='<h2>'+T('scanResult')+'</h2><div class="empty-state"><div class="icon">Search</div><p>'+T('scanResultEmpty')+'</p></div>';
+  }else{
+    document.getElementById('checklist-result').innerHTML='<h2>'+T('checklistTitle')+'</h2><div class="empty-state"><div class="icon">Clipboard</div><p>'+T('checklistEmpty')+'</p></div>';
+  }
+}
+</script>
+</body>
+</html>

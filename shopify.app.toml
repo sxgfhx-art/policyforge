@@ -1,0 +1,26 @@
+# Shopify App Configuration
+name = "PolicyForge"
+handle = "policyforge"
+client_id = "your_shopify_client_id"
+application_url = "http://localhost:3000"
+embedded = true
+
+[access_scopes]
+scopes = "read_products"
+
+[auth]
+redirect_urls = [
+  "http://localhost:3000/shopify/auth/callback",
+  "https://your-production-domain.com/shopify/auth/callback"
+]
+
+[webhooks]
+api_version = "2024-01"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/shopify/webhook/uninstall"
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "your-dev-store.myshopify.com"

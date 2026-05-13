@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>套餐选择 · PolicyForge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f4f8;color:#1a202c;min-height:100vh}
+.nav{background:linear-gradient(135deg,#1a365d 0%,#2d4368 100%);color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+.nav a{color:#fff;text-decoration:none;font-size:14px;opacity:.8}.nav a:hover{opacity:1}
+.container{max-width:900px;margin:0 auto;padding:40px 24px}
+.title{text-align:center;margin-bottom:40px}
+.title h1{font-size:28px;color:#1a365d}.title p{font-size:14px;color:#718096;margin-top:8px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:768px){.plans{grid-template-columns:1fr}}
+.plan-card{background:#fff;border-radius:12px;padding:28px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center;position:relative;transition:transform .2s,box-shadow .2s}
+.plan-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.plan-card.popular{border:2px solid #63b3ed;transform:scale(1.03)}
+.plan-card.popular:hover{transform:scale(1.03) translateY(-4px)}
+.popular-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#63b3ed;color:#fff;padding:4px 16px;border-radius:12px;font-size:12px;font-weight:700}
+.plan-name{font-size:18px;font-weight:700;color:#1a365d;margin-bottom:8px}
+.plan-price{font-size:36px;font-weight:700;color:#1a365d;margin:16px 0}
+.plan-price .unit{font-size:16px;font-weight:400;color:#718096}
+.plan-price .mo{font-size:14px;color:#a0aec0}
+.plan-desc{font-size:13px;color:#718096;margin-bottom:20px;line-height:1.6}
+.plan-features{text-align:left;margin-bottom:24px}
+.plan-features li{font-size:13px;padding:6px 0;color:#4a5568;list-style:none}
+.plan-features li::before{content:'\2713';color:#48bb78;font-weight:700;margin-right:8px}
+.btn{display:block;width:100%;padding:12px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none;text-align:center}
+.btn-primary{background:linear-gradient(135deg,#1a365d 0%,#2d4368 100%);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(26,54,93,.3)}
+.btn-primary:disabled{opacity:.5;cursor:default;transform:none}
+.btn-current{background:#c6f6d5;color:#22543d;cursor:default}
+.btn-secondary{background:#edf2f7;color:#4a5568}
+.back-link{text-align:center;margin-top:24px;font-size:13px;color:#a0aec0}
+.back-link a{color:#4299e1;text-decoration:none}
+.alert{background:#f0fff4;border:1px solid #68d391;border-radius:8px;padding:14px;color:#22543d;font-size:13px;margin-bottom:20px;display:none;text-align:center}
+.alert.error{background:#fff5f5;border-color:#fc8181;color:#742a2a}
+</style>
+</head>
+<body>
+<div class="nav">
+  <div style="font-size:20px;font-weight:700">Policy<span style="color:#63b3ed">Forge</span></div>
+  <a href="/">首页</a> · <a href="/index.html">应用</a>
+</div>
+
+<div class="container">
+  <div class="title">
+    <h1>选择适合您的套餐</h1>
+    <p>7 天免费试用所有功能 · 随时取消</p>
+  </div>
+  <div class="alert" id="alert"></div>
+  <div class="plans">
+    <!-- Free -->
+    <div class="plan-card">
+      <div class="plan-name">Free</div>
+      <div class="plan-price">¥0<span class="mo">/月</span></div>
+      <div class="plan-desc">适合个人卖家初步体验</div>
+      <ul class="plan-features">
+        <li>3 次扫描 / 月</li>
+        <li>1 次清单生成 / 月</li>
+        <li>6 个欧盟国家</li>
+        <li>基础合规检测</li>
+        <li>扫描历史</li>
+      </ul>
+      <button class="btn btn-current" id="btn-free">当前套餐</button>
+    </div>
+
+    <!-- Pro -->
+    <div class="plan-card popular">
+      <div class="popular-badge">推荐</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">¥99<span class="mo">/月</span></div>
+      <div class="plan-desc">适合专业卖家日常使用</div>
+      <ul class="plan-features">
+        <li>无限扫描</li>
+        <li>无限清单生成</li>
+        <li>批量扫描</li>
+        <li>对比分析</li>
+        <li>PDF 导出</li>
+        <li>6 个欧盟国家</li>
+        <li>扫描历史</li>
+        <li>优先客服</li>
+      </ul>
+      <button class="btn btn-primary" id="btn-pro" onclick="checkout('pro')">立即订阅</button>
+    </div>
+
+    <!-- Agency -->
+    <div class="plan-card">
+      <div class="plan-name">Agency</div>
+      <div class="plan-price">¥299<span class="mo">/月</span></div>
+      <div class="plan-desc">适合服务商和团队使用</div>
+      <ul class="plan-features">
+        <li>Pro 全部功能</li>
+        <li>5 个子账号</li>
+        <li>API 接入</li>
+        <li>品牌 Logo 定制</li>
+        <li>专属客户经理</li>
+        <li>批量导出报告</li>
+      </ul>
+      <button class="btn btn-primary" id="btn-agency" onclick="checkout('agency')">立即订阅</button>
+    </div>
+  </div>
+  <div class="back-link">
+    <a href="/">首页</a> · <a href="/index.html">应用</a> · 订阅后即刻生效 · <a href="mailto:support@policyforge.io">联系客服</a>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+
+function getToken() { return localStorage.getItem('pf_token'); }
+function getUser() { try { return JSON.parse(localStorage.getItem('pf_user')); } catch(e) { return null; } }
+
+async function loadCurrentPlan() {
+  const token = getToken();
+  if (!token) return;
+
+  try {
+    const r = await fetch(API + '/api/payment/subscription', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const data = await r.json();
+    if (data.plan) {
+      document.getElementById('btn-free').textContent = data.plan === 'free' ? '当前套餐' : '已降级';
+      if (data.plan === 'pro') {
+        document.getElementById('btn-pro').textContent = '当前套餐';
+        document.getElementById('btn-pro').className = 'btn btn-current';
+        document.getElementById('btn-pro').disabled = true;
+      }
+      if (data.plan === 'agency') {
+        document.getElementById('btn-agency').textContent = '当前套餐';
+        document.getElementById('btn-agency').className = 'btn btn-current';
+        document.getElementById('btn-agency').disabled = true;
+      }
+    }
+  } catch(e) {}
+}
+
+async function checkout(plan) {
+  const token = getToken();
+  if (!token) { window.location.href = '/login.html'; return; }
+
+  const alertEl = document.getElementById('alert');
+  alertEl.style.display = 'none';
+
+  const btn = plan === 'pro' ? document.getElementById('btn-pro') : document.getElementById('btn-agency');
+  btn.disabled = true;
+  btn.textContent = '跳转中...';
+
+  try {
+    const r = await fetch(API + '/api/payment/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ plan })
+    });
+    const data = await r.json();
+
+    if (data.error) {
+      alertEl.style.display = 'block';
+      alertEl.className = 'alert error';
+      alertEl.textContent = data.error;
+      btn.disabled = false;
+      btn.textContent = '立即订阅';
+    } else if (data.url) {
+      window.location.href = data.url;
+    }
+  } catch(e) {
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert error';
+    alertEl.textContent = '网络请求失败';
+    btn.disabled = false;
+    btn.textContent = '立即订阅';
+  }
+}
+
+// Check URL params for success/cancel
+const params = new URLSearchParams(window.location.search);
+if (params.get('status') === 'success') {
+  const alertEl = document.getElementById('alert');
+  alertEl.style.display = 'block';
+  alertEl.textContent = '支付成功！套餐已升级，刷新页面后生效。（如刚支付请等待几秒）';
+} else if (params.get('status') === 'canceled') {
+  const alertEl = document.getElementById('alert');
+  alertEl.style.display = 'block';
+  alertEl.className = 'alert error';
+  alertEl.textContent = '支付已取消';
+}
+
+loadCurrentPlan();
+</script>
+</body>
+</html>

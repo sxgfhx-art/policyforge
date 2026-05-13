@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolicyForge - Compliance Scanner</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f6f6f7;color:#202223;padding:16px}
+.header{background:linear-gradient(135deg,#1a365d,#2d4368);color:#fff;padding:16px 20px;border-radius:8px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:18px}.header span{color:#63b3ed}.header p{font-size:12px;opacity:0.7;margin-top:4px}
+.card{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.06);margin-bottom:12px}
+.card h2{font-size:15px;margin-bottom:12px;color:#1a365d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+select,textarea{width:100%;padding:8px 11px;border:1px solid #c9cccf;border-radius:6px;font-size:13px;font-family:inherit}
+textarea{min-height:80px;resize:vertical}
+.btn{padding:8px 16px;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-primary{background:#1a365d;color:#fff}.btn-primary:hover{background:#2d4368}.btn-primary:disabled{opacity:.5}
+.loading{display:flex;align-items:center;gap:8px;padding:20px;justify-content:center;color:#6d7175}
+.spinner{width:16px;height:16px;border:2px solid #e1e3e5;border-top-color:#1a365d;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.product-list-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #e1e3e5;border-radius:6px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+.product-list-item:hover{background:#f1f8f5;border-color:#63b3ed}
+.product-list-item .title{font-size:13px;font-weight:600}.product-list-item .meta{font-size:11px;color:#6d7175}
+.risk-badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700}
+.risk-low{background:#c6f6d5;color:#22543d}.risk-medium{background:#fefcbf;color:#744210}.risk-high{background:#fed7d7;color:#742a2a}
+.issue-item{border:1px solid #e1e3e5;padding:10px;border-radius:6px;margin:6px 0;font-size:12px}
+.alert{background:#fff5f5;border:1px solid #fc8181;border-radius:6px;padding:12px;color:#742a2a;font-size:13px;margin:8px 0}
+.success{background:#f0fff4;border-color:#48bb78;color:#22543d}
+.score-bar{height:6px;background:#e1e3e5;border-radius:3px;overflow:hidden;margin:6px 0}
+.score-fill{height:100%;border-radius:3px}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tab{padding:6px 14px;border:none;background:#e1e3e5;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
+.tab.active{background:#1a365d;color:#fff}
+.badge{display:inline-flex;align-items:center;gap:4px;background:#f0fff4;color:#22543d;border-radius:10px;padding:2px 10px;font-size:11px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>Policy<span>Forge</span></h1>
+    <p>EU Compliance Scanner for Shopify</p>
+  </div>
+  <div id="install-status" class="badge">Connected</div>
+</div>
+
+<div id="app-content">
+  <!-- Products Tab -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('scanner')">Manual Scan</button>
+    <button class="tab" onclick="switchTab('products')">My Products</button>
+  </div>
+
+  <!-- Manual Scanner -->
+  <div id="tab-scanner">
+    <div class="card">
+      <h2>Scan Product Description</h2>
+      <div style="margin-bottom:10px">
+        <select id="scan-country"><option value="DE">Germany</option><option value="FR">France</option><option value="IT">Italy</option><option value="ES">Spain</option><option value="GB">United Kingdom</option><option value="NL">Netherlands</option></select>
+      </div>
+      <textarea id="scan-listing" placeholder="Paste your product description to check for EU compliance issues..."></textarea>
+      <div style="margin-top:10px">
+        <button class="btn btn-primary" onclick="scanText()">Scan Now</button>
+      </div>
+    </div>
+    <div id="scan-result" class="card" style="display:none">
+      <h2>Compliance Report</h2>
+      <div id="scan-result-content"></div>
+    </div>
+  </div>
+
+  <!-- Products from Store -->
+  <div id="tab-products" style="display:none">
+    <div class="card">
+      <h2>Your Products</h2>
+      <p style="font-size:12px;color:#6d7175;margin-bottom:12px">Click a product to scan its description for EU compliance</p>
+      <button class="btn btn-primary" onclick="loadProducts()" style="margin-bottom:12px">Load Products</button>
+      <div id="product-list"><p style="color:#6d7175;font-size:13px">Click "Load Products" to fetch from your store</p></div>
+    </div>
+    <div id="product-scan-result" class="card" style="display:none">
+      <h2>Product Scan Result</h2>
+      <div id="product-scan-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function getQueryParam(name) {
+  const url = new URL(window.location.href);
+  return url.searchParams.get(name);
+}
+
+const shop = getQueryParam('shop') || '';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-scanner').style.display = tab === 'scanner' ? 'block' : 'none';
+  document.getElementById('tab-products').style.display = tab === 'products' ? 'block' : 'none';
+}
+
+async function scanText() {
+  const listing = document.getElementById('scan-listing').value.trim();
+  const country = document.getElementById('scan-country').value;
+  if (!listing) return;
+
+  const resultDiv = document.getElementById('scan-result');
+  const contentDiv = document.getElementById('scan-result-content');
+  resultDiv.style.display = 'block';
+  contentDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Scanning...</div>';
+
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ listing, country })
+    });
+    const data = await res.json();
+    if (data.error) { contentDiv.innerHTML = '<div class="alert">' + data.error + '</div>'; return; }
+    renderReport(contentDiv, data.report, data.quick_risk_words);
+  } catch(e) {
+    contentDiv.innerHTML = '<div class="alert">Network error</div>';
+  }
+}
+
+function renderReport(container, report, quickWords) {
+  const rc = report.overall_risk === 'low' ? 'risk-low' : report.overall_risk === 'medium' ? 'risk-medium' : 'risk-high';
+  let html = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="risk-badge ' + rc + '">Score: ' + (report.risk_score||0) + '/100</span><span style="font-size:13px;font-weight:600">' + report.overall_risk.toUpperCase() + '</span></div>';
+  if (report.summary) html += '<p style="font-size:12px;color:#6d7175;margin-bottom:10px">' + report.summary + '</p>';
+  if (quickWords && quickWords.length > 0) {
+    html += '<div style="margin-bottom:8px"><strong style="font-size:11px">Risk Words:</strong> ' + quickWords.map(w => '<span style="background:#fff5f5;color:#c53030;padding:1px 6px;border-radius:8px;font-size:11px;margin:0 2px">' + w.term + '</span>').join('') + '</div>';
+  }
+  if (report.issues && report.issues.length > 0) {
+    html += '<h3 style="font-size:13px;margin:10px 0 8px">Issues (' + report.issues.length + ')</h3>';
+    report.issues.forEach(i => {
+      html += '<div class="issue-item"><div><strong>' + i.type + '</strong> <span style="color:' + (i.severity==='high'?'#c53030':'#744210') + '">[' + i.severity + ']</span></div><div>' + i.content + '</div>' + (i.suggestion ? '<div style="color:#4299e1;margin-top:4px">Suggestion: ' + i.suggestion + '</div>' : '') + '</div>';
+    });
+  } else {
+    html += '<p style="color:#48bb78;font-size:13px">No compliance issues found</p>';
+  }
+  if (report.action_items) {
+    html += '<h3 style="font-size:13px;margin:10px 0 8px">Action Items</h3><ul style="font-size:12px;line-height:1.8;padding-left:18px">' + report.action_items.map(a => '<li>' + a + '</li>').join('') + '</ul>';
+  }
+  container.innerHTML = html;
+}
+
+async function loadProducts() {
+  const listDiv = document.getElementById('product-list');
+  listDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Loading products from ' + (shop || 'store') + '...</div>';
+
+  if (!shop) {
+    listDiv.innerHTML = '<div class="alert">No shop parameter detected. Use the Shopify Admin to access this app.</div>';
+    return;
+  }
+
+  try {
+    const res = await fetch('/shopify/api/products?shop=' + encodeURIComponent(shop) + '&limit=20');
+    const data = await res.json();
+    if (data.error) { listDiv.innerHTML = '<div class="alert">' + data.error + '</div>'; return; }
+    if (!data.products || data.products.length === 0) {
+      listDiv.innerHTML = '<p style="color:#6d7175">No products found in your store</p>';
+      return;
+    }
+    listDiv.innerHTML = data.products.map(p =>
+      '<div class="product-list-item" onclick="scanProduct(' + p.id + ',\'' + (p.title||'').replace(/'/g,"\\'") + '\')">' +
+      '<div><div class="title">' + (p.title||'Untitled') + '</div><div class="meta">' + (p.vendor||'') + ' · ' + (p.product_type||'') + '</div></div>' +
+      '<span style="font-size:11px;color:#4299e1">Scan</span></div>'
+    ).join('');
+  } catch(e) {
+    listDiv.innerHTML = '<div class="alert">Failed to load products. Make sure the app is installed from Shopify Admin.</div>';
+  }
+}
+
+async function scanProduct(productId, title) {
+  const country = document.getElementById('scan-country').value;
+  const resultDiv = document.getElementById('product-scan-result');
+  const contentDiv = document.getElementById('product-scan-content');
+  resultDiv.style.display = 'block';
+  contentDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Scanning "' + title + '"...</div>';
+
+  try {
+    const res = await fetch('/shopify/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shop, productId: parseInt(productId), country })
+    });
+    const data = await res.json();
+    if (data.error) { contentDiv.innerHTML = '<div class="alert">' + data.error + '</div>'; return; }
+    renderReport(contentDiv, data.report, data.quick_risk_words);
+  } catch(e) {
+    contentDiv.innerHTML = '<div class="alert">Scan failed: ' + e.message + '</div>';
+  }
+}
+
+// Initialize
+if (shop) {
+  document.getElementById('install-status').textContent = 'Connected: ' + shop;
+}
+</script>
+</body>
+</html>
