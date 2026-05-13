@@ -11,7 +11,23 @@ const db = new Database(path.join(DB_DIR, 'policyforge.db'));
 db.pragma('journal_mode = WAL');
 
 // 兼容旧数据库：添加 stripe_customer_id 列
-try { db.exec('ALTER TABLE users ADD COLUMN stripe_customer_id TEXT'); } catch (e) { /* already exists */ }
+try { db.exec('ALTER TABLE users ADD COLUMN stripe_customer_id TEXT'); } catch (e) {}
+// 兼容旧数据库：添加密码重置相关列
+try { db.exec('ALTER TABLE users ADD COLUMN reset_token TEXT'); } catch (e) {}
+try { db.exec('ALTER TABLE users ADD COLUMN reset_expires TEXT'); } catch (e) {}
+try { db.exec('ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0'); } catch (e) {}
+
+// 密码重置 token 表
+db.exec(`
+  CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    token TEXT UNIQUE NOT NULL,
+    expires DATETIME NOT NULL,
+    used INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT (datetime('now'))
+  );
+`);
 
 // 初始化表结构
 db.exec(`

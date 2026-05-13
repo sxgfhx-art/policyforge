@@ -144,16 +144,86 @@ function getScanHistoryDetail(id, userId) {
   ).get(id, userId);
 }
 
+/**
+ * 创建密码重置 token
+ */
+function createResetToken(email) {
+  const user = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  if (!user) return null; // 不暴露用户是否存在
+
+  const crypto = require('crypto');
+  const token = crypto.randomBytes(32).toString('hex');
+  const expires = new Date(Date.now() + 3600000).toISOString(); // 1小时
+
+  db.prepare('INSERT INTO password_resets (email, token, expires) VALUES (?, ?, ?)').run(email, token, expires);
+  return token;
+}
+
+/**
+ * 验证并重置密码
+ */
+function resetPassword(token, newPassword) {
+  const record = db.prepare('SELECT * FROM password_resets WHERE token = ? AND used = 0 AND expires > datetime("now")').get(token);
+  if (!record) throw new Error('链接已过期或无效');
+
+  const bcrypt = require('bcryptjs');
+  const hashed = bcrypt.hashSync(newPassword, 10);
+
+  db.prepare('UPDATE users SET password = ? WHERE email = ?').run(hashed, record.email);
+  db.prepare('UPDATE password_resets SET used = 1 WHERE id = ?').run(record.id);
+  return true;
+}
+
+/**
+ * Admin: 获取所有用户
+ */
+function adminGetUsers() {
+  return db.prepare('SELECT id, email, name, plan, scan_used, scan_limit, checklist_used, checklist_limit, is_admin, created_at FROM users ORDER BY created_at DESC').all();
+}
+
+/**
+ * Admin: 获取统计数据
+ */
+function adminGetStats() {
+  const totalUsers = db.prepare('SELECT COUNT(*) as c FROM users').get().c;
+  const totalScans = db.prepare('SELECT COUNT(*) as c FROM scan_history').get().c;
+  const proUsers = db.prepare("SELECT COUNT(*) as c FROM users WHERE plan = 'pro'").get().c;
+  const agencyUsers = db.prepare("SELECT COUNT(*) as c FROM users WHERE plan = 'agency'").get().c;
+  const todayUsers = db.prepare("SELECT COUNT(*) as c FROM users WHERE date(created_at) = date('now')").get().c;
+  return { totalUsers, totalScans, proUsers, agencyUsers, todayUsers };
+}
+
+/**
+ * Admin: 手动设置用户套餐
+ */
+function adminSetPlan(userId, plan) {
+  updatePlan(userId, plan);
+  return true;
+}
+
+/**
+ * Admin: 重置用户扫描额度
+ */
+function adminResetQuota(userId) {
+  db.prepare('UPDATE users SET scan_used = 0, checklist_used = 0 WHERE id = ?').run(userId);
+  return true;
+}
+
+/**
+ * Admin 中间件
+ */
+function requireAdmin(req, res, next) {
+  const user = db.prepare('SELECT is_admin FROM users WHERE id = ?').get(req.user.id);
+  if (!user || !user.is_admin) {
+    return res.status(403).json({ error: '需要管理员权限' });
+  }
+  next();
+}
+
 module.exports = {
-  register,
-  login,
-  generateToken,
-  verifyToken,
-  getUser,
-  consumeScanQuota,
-  consumeChecklistQuota,
-  updatePlan,
-  saveScanHistory,
-  getScanHistory,
-  getScanHistoryDetail
+  register, login, generateToken, verifyToken, getUser,
+  consumeScanQuota, consumeChecklistQuota, updatePlan,
+  saveScanHistory, getScanHistory, getScanHistoryDetail,
+  createResetToken, resetPassword,
+  adminGetUsers, adminGetStats, adminSetPlan, adminResetQuota, requireAdmin
 };
