@@ -18,7 +18,4 @@ services:
       - key: ANTHROPIC_MODEL
         value: deepseek-chat
       - key: BASE_URL
-        fromService:
-          name: policyforge
-          type: web
-          property: url
+        value: https://policyforge.onrender.com
