@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: policyforge
+    env: node
+    buildCommand: npm install
+    startCommand: node app.js
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_BASE_URL
+        value: https://api.deepseek.com/v1
+      - key: ANTHROPIC_MODEL
+        value: deepseek-chat
+      - key: BASE_URL
+        fromService:
+          name: policyforge
+          type: web
+          property: url
