@@ -1,61 +1,43 @@
-const Database = require('better-sqlite3');
-const path = require('path');
 const fs = require('fs');
+const path = require('path');
 
-const DB_DIR = path.join(__dirname, '..', 'data');
-if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
+const DATA_DIR = path.join(__dirname, '..', 'data');
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
-const db = new Database(path.join(DB_DIR, 'policyforge.db'));
+function readJSON(file) {
+  const fp = path.join(DATA_DIR, file);
+  try { return JSON.parse(fs.readFileSync(fp, 'utf8')); } catch (e) { return null; }
+}
 
-// 启用 WAL 模式提高并发性能
-db.pragma('journal_mode = WAL');
+function writeJSON(file, data) {
+  const fp = path.join(DATA_DIR, file);
+  fs.writeFileSync(fp, JSON.stringify(data, null, 2), 'utf8');
+}
 
-// 兼容旧数据库：添加 stripe_customer_id 列
-try { db.exec('ALTER TABLE users ADD COLUMN stripe_customer_id TEXT'); } catch (e) {}
-// 兼容旧数据库：添加密码重置相关列
-try { db.exec('ALTER TABLE users ADD COLUMN reset_token TEXT'); } catch (e) {}
-try { db.exec('ALTER TABLE users ADD COLUMN reset_expires TEXT'); } catch (e) {}
-try { db.exec('ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0'); } catch (e) {}
+let _users = null;
+function users() {
+  if (!_users) _users = readJSON('users.json') || [];
+  return _users;
+}
+function saveUsers() { writeJSON('users.json', _users); }
 
-// 密码重置 token 表
-db.exec(`
-  CREATE TABLE IF NOT EXISTS password_resets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT NOT NULL,
-    token TEXT UNIQUE NOT NULL,
-    expires DATETIME NOT NULL,
-    used INTEGER DEFAULT 0,
-    created_at DATETIME DEFAULT (datetime('now'))
-  );
-`);
+let _scans = null;
+function scans() {
+  if (!_scans) _scans = readJSON('scans.json') || [];
+  return _scans;
+}
+function saveScans() { writeJSON('scans.json', _scans); }
 
-// 初始化表结构
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL,
-    name TEXT,
-    plan TEXT DEFAULT 'free',
-    scan_used INTEGER DEFAULT 0,
-    scan_limit INTEGER DEFAULT 3,
-    checklist_used INTEGER DEFAULT 0,
-    checklist_limit INTEGER DEFAULT 1,
-    created_at DATETIME DEFAULT (datetime('now')),
-    updated_at DATETIME DEFAULT (datetime('now'))
-  );
+let _shops = null;
+function shops() {
+  if (!_shops) _shops = readJSON('shops.json') || [];
+  return _shops;
+}
+function saveShops() { writeJSON('shops.json', _shops); }
 
-  CREATE TABLE IF NOT EXISTS scan_history (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    listing TEXT,
-    country TEXT,
-    result TEXT,
-    risk_score INTEGER,
-    risk_level TEXT,
-    created_at DATETIME DEFAULT (datetime('now')),
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-`);
+function nextId(items) {
+  if (items.length === 0) return 1;
+  return Math.max(...items.map(i => i.id || 0)) + 1;
+}
 
-module.exports = db;
+module.exports = { users, saveUsers, scans, saveScans, shops, saveShops, nextId };
